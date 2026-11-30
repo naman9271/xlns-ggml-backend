@@ -50,9 +50,11 @@ def main():
         CONFIGS, quant_series(runs, lossy, lambda r: r["cos_quant_lns"]), "cosine", ref=[("0", 0.0)]), "cos", "cosine")
     figure(w, plot.bar_chart(
         os.path.join(figs, "quadrature.svg"), f"{short}: total error against the quadrature prediction",
-        "||total|| / sqrt(||quant||^2 + ||lns||^2); 1 = the two errors are independent", CONFIGS,
-        quant_series(runs, lossy, lambda r: r["rel_total"] / r["rel_quadrature"] if r["rel_quadrature"] > 0 else None),
-        "total / quadrature", ref=[("1", 1.0)]), "quadrature", "total vs quadrature")
+        "||total|| / sqrt(||quant||^2 + ||lns||^2) - 1, in %: 0 = independent, > 0 = compounding, < 0 = cancelling",
+        CONFIGS,
+        quant_series(runs, lossy,
+                     lambda r: (r["rel_total"] / r["rel_quadrature"] - 1) * 100 if r["rel_quadrature"] > 0 else None),
+        "total error above the quadrature prediction (%)", ref=[("0", 0.0)]), "quadrature", "total vs quadrature")
     w("| weights | config | quant | lns | total | sqrt(q²+l²) | q+l | cos | total / quadrature |")
     w("|---|---|---|---|---|---|---|---|---|")
     for q in QUANTS:
