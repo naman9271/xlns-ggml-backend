@@ -26,6 +26,20 @@ error itself depend on how precise the weights are?
   vectors decides quadrature (≈ 0), compounding (> 0) or cancelling (< 0).
   The KL counterparts (KL(truth‖F32(q)) + KL(F32(q)‖run) against KL(truth‖run))
   and top-1 agreement are reported too.
+- **Centered logits.** Softmax ignores a constant added to every logit of a
+  position, and most of the raw error energy is such a shift. The split is
+  therefore also done after removing each position's mean logit, which is
+  what the report uses; the share of the raw error that is a pure shift is
+  reported as `common`.
+- **Further measurements,** all from the same runs:
+  - a 95% bootstrap interval (2000 resamples over positions) for the cosine;
+  - the cosine and errors on the 32 most likely truth tokens of each position;
+  - per-position KL percentiles (p50, p90, p99, max) and mean KL per position
+    bin (0-3, 4-7, 8-15, 16-31, 32-63, 64+) and per prompt;
+  - prediction entropy of truth, F32(q) and the run, and the `gain`: the part
+    of the arithmetic error that rescales the centered logits (a temperature
+    change), with the share of the error energy it explains;
+  - top-5 agreement and perplexity.
 - **Configurations,** on each of F16, Q8_0 and Q4_K_M:
   - LNSCUDA16 with base, monte, lpvip and sum32
   - LNSCUDA32
@@ -33,7 +47,23 @@ error itself depend on how precise the weights are?
 
   These are bit-identical to the CPU LNS backends, except that xlns32 can
   differ in the last ulp of libm.
-- **Prompts:** the same 7 prompts (447 positions) as op-sensitivity.
+- **Prompts:** the same 7 prompts as op-sensitivity (447 positions with the
+  SmolLM2 tokenizer, 458 with Qwen's).
+
+## Reports
+
+`results/<model>/REPORT.md` answers, with a figure for each:
+
+1. Error budget: is the arithmetic or the weight format the larger error?
+2. Independence: cosine of the two errors and the total against the
+   quadrature prediction.
+3. Additivity of the KL divergences.
+4. Whether the arithmetic error depends on the weight format.
+5. Where the error concentrates: by position in the prompt, by percentile,
+   by prompt.
+6. Whether the arithmetic changes the model's confidence (entropy, gain).
+
+`results/SUMMARY.md` puts both models side by side on Q4_K_M.
 
 ## Files
 
@@ -43,7 +73,7 @@ error itself depend on how precise the weights are?
 | `download.sh` | Downloads the two F16 GGUFs into `build/models/` (bartowski's SmolLM2 f16, Qwen's official fp16). |
 | `quant-probe.cpp` | Runs the prompts; saves logits (`--save`) or decomposes against `--ref` (truth) and `--ref2` (F32 on the same weights). |
 | `run.py` | Quantize, references, then the 18 configurations per model, one process at a time; `results/<model>/runs.jsonl`, resumable. |
-| `report.py` | `results/<model>/runs.jsonl` → `results/<model>/REPORT.md`. |
+| `report.py` | `results/<model>/runs.jsonl` → `results/<model>/REPORT.md` and figures; `--summary results` → `results/SUMMARY.md`. |
 
 ## How to run
 

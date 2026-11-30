@@ -14,6 +14,7 @@ for d in "$HERE"/results/*/; do
         write_report "$HERE/report.py" "$d" "$d/REPORT.md"
     fi
 done
+write_report "$HERE/report.py" --summary "$HERE/results" "$HERE/results/SUMMARY.md"
 finish_work "$REPO_ROOT/build/exp-quant"
 if [ "${CLEAN_MODELS:-0}" = 1 ]; then
     rm -f -- "$MODELS_DIR"/SmolLM2-135M-Instruct-{F16,Q8_0,Q4_K_M}.gguf "$MODELS_DIR"/Qwen2.5-0.5B-Instruct-{F16,Q8_0,Q4_K_M}.gguf
